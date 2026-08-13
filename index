@@ -1,0 +1,322 @@
+import React, { useState, useEffect } from 'react';
+import { Trophy, HelpCircle, AlertCircle, CheckCircle, ArrowRight, Flag, Star } from 'lucide-react';
+
+// คลังคำศัพท์ HSK1 จำนวน 20 คำ
+const hsk1Words = [
+  { hanzi: '爱', pinyin: 'ài', thai: 'รัก', exHanzi: '我爱我的妈妈。', exPinyin: 'wǒ ài wǒ de māma.', exThai: 'ฉันรักแม่ของฉัน', exBlank: '我___我的妈妈。' },
+  { hanzi: '吃', pinyin: 'chī', thai: 'กิน', exHanzi: '他喜欢吃苹果。', exPinyin: 'tā xǐhuan chī píngguǒ.', exThai: 'เขาชอบกินแอปเปิล', exBlank: '他喜欢___苹果。' },
+  { hanzi: '喝', pinyin: 'hē', thai: 'ดื่ม', exHanzi: '我想喝水。', exPinyin: 'wǒ xiǎng hē shuǐ.', exThai: 'ฉันอยากดื่มน้ำ', exBlank: '我想___水。' },
+  { hanzi: '水', pinyin: 'shuǐ', thai: 'น้ำ', exHanzi: '请给我一杯水。', exPinyin: 'qǐng gěi wǒ yī bēi shuǐ.', exThai: 'ขอน้ำให้ฉันหนึ่งแก้ว', exBlank: '请给我一杯___。' },
+  { hanzi: '苹果', pinyin: 'píngguǒ', thai: 'แอปเปิล', exHanzi: '这个苹果很大。', exPinyin: 'zhège píngguǒ hěn dà.', exThai: 'แอปเปิลลูกนี้ใหญ่มาก', exBlank: '这个___很大。' },
+  { hanzi: '猫', pinyin: 'māo', thai: 'แมว', exHanzi: '我的猫很漂亮。', exPinyin: 'wǒ de māo hěn piàoliang.', exThai: 'แมวของฉันสวยมาก', exBlank: '我的___很漂亮。' },
+  { hanzi: '狗', pinyin: 'gǒu', thai: 'หมา, สุนัข', exHanzi: '那只狗在睡觉。', exPinyin: 'nà zhī gǒu zài shuìjiào.', exThai: 'หมาตัวนั้นกำลังนอนหลับ', exBlank: '那只___在睡觉。' },
+  { hanzi: '买', pinyin: 'mǎi', thai: 'ซื้อ', exHanzi: '我去商店买书。', exPinyin: 'wǒ qù shāngdiàn mǎi shū.', exThai: 'ฉันไปร้านค้าเพื่อซื้อหนังสือ', exBlank: '我去商店___书。' },
+  { hanzi: '看', pinyin: 'kàn', thai: 'ดู, มอง, อ่าน', exHanzi: '他在看书。', exPinyin: 'tā zài kàn shū.', exThai: 'เขากำลังอ่านหนังสือ', exBlank: '他在___书。' },
+  { hanzi: '书', pinyin: 'shū', thai: 'หนังสือ', exHanzi: '这是一本好书。', exPinyin: 'zhè shì yī běn hǎo shū.', exThai: 'นี่คือหนังสือที่ดีเล่มหนึ่ง', exBlank: '这是一本好___。' },
+  { hanzi: '去', pinyin: 'qù', thai: 'ไป', exHanzi: '我们明天去学校。', exPinyin: 'wǒmen míngtiān qù xuéxiào.', exThai: 'พวกเราไปโรงเรียนพรุ่งนี้', exBlank: '我们明天___学校。' },
+  { hanzi: '学校', pinyin: 'xuéxiào', thai: 'โรงเรียน', exHanzi: '我的学校很大。', exPinyin: 'wǒ de xuéxiào hěn dà.', exThai: 'โรงเรียนของฉันใหญ่มาก', exBlank: '我的___很大。' },
+  { hanzi: '老师', pinyin: 'lǎoshī', thai: 'คุณครู', exHanzi: '他是我们的汉语老师。', exPinyin: 'tā shì wǒmen de hànyǔ lǎoshī.', exThai: 'เขาคือครูสอนภาษาจีนของพวกเรา', exBlank: '他是我们的汉语___。' },
+  { hanzi: '学生', pinyin: 'xuésheng', thai: 'นักเรียน', exHanzi: '这个学校有很多学生。', exPinyin: 'zhège xuéxiào yǒu hěn duō xuésheng.', exThai: 'โรงเรียนนี้มีนักเรียนเยอะมาก', exBlank: '这个学校有很多___。' },
+  { hanzi: '朋友', pinyin: 'péngyou', thai: 'เพื่อน', exHanzi: '他是我的好朋友。', exPinyin: 'tā shì wǒ de hǎo péngyou.', exThai: 'เขาคือเพื่อนสนิทของฉัน', exBlank: '他是我的好___。' },
+  { hanzi: '漂亮', pinyin: 'piàoliang', thai: 'สวย', exHanzi: '那件衣服很漂亮。', exPinyin: 'nà jiàn yīfu hěn piàoliang.', exThai: 'เสื้อผ้าชุดนั้นสวยมาก', exBlank: '那件衣服很___。' },
+  { hanzi: '喜欢', pinyin: 'xǐhuan', thai: 'ชอบ', exHanzi: '我喜欢喝茶。', exPinyin: 'wǒ xǐhuan hē chá.', exThai: 'ฉันชอบดื่มชา', exBlank: '我___喝茶。' },
+  { hanzi: '谢谢', pinyin: 'xièxie', thai: 'ขอบคุณ', exHanzi: '谢谢你的帮助。', exPinyin: 'xièxie nǐ de bāngzhù.', exThai: 'ขอบคุณสำหรับความช่วยเหลือของคุณ', exBlank: '___你的帮助。' },
+  { hanzi: '再见', pinyin: 'zàijiàn', thai: 'ลาก่อน', exHanzi: '明天见，再见！', exPinyin: 'míngtiān jiàn, zàijiàn!', exThai: 'เจอกันพรุ่งนี้ ลาก่อน!', exBlank: '明天见，___！' },
+  { hanzi: '钱', pinyin: 'qián', thai: 'เงิน', exHanzi: '这个多少钱？', exPinyin: 'zhège duōshao qián?', exThai: 'อันนี้ราคาเท่าไหร่ (เงินเท่าไหร่)?', exBlank: '这个多少___？' }
+];
+
+// ฟังก์ชันสลับตำแหน่งอาร์เรย์ (Fisher-Yates)
+const shuffleArray = (array) => {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+};
+
+export default function App() {
+  const [gameState, setGameState] = useState('start'); // start, playing, correct, revealed, ended
+  const [wordList, setWordList] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [hintLevel, setHintLevel] = useState(0);
+  const [userInput, setUserInput] = useState('');
+  const [feedbackMsg, setFeedbackMsg] = useState('');
+
+  const currentWord = wordList[currentIndex] || {};
+
+  const startGame = () => {
+    setWordList(shuffleArray(hsk1Words));
+    setCurrentIndex(0);
+    setScore(0);
+    setGameState('playing');
+    resetTurn();
+  };
+
+  const resetTurn = () => {
+    setHintLevel(0);
+    setUserInput('');
+    setFeedbackMsg('');
+  };
+
+  const handleCheck = () => {
+    if (!userInput.trim()) return;
+
+    // รองรับคำตอบที่มีหลายความหมาย (เช่น "หมา, สุนัข") โดยแยกด้วยลูกน้ำและตัดช่องว่าง
+    const validAnswers = currentWord.thai.split(',').map(s => s.trim());
+
+    if (validAnswers.includes(userInput.trim())) {
+      setGameState('correct');
+      setScore((prev) => prev + 1);
+      setFeedbackMsg('เก่งมาก! ตอบถูกต้องครับ 🎉');
+    } else {
+      // ตอบผิด ให้ใบ้เพิ่ม
+      let newHintLevel = hintLevel + 1;
+      if (newHintLevel > 3) newHintLevel = 3;
+      setHintLevel(newHintLevel);
+      
+      const msgs = [
+        "อ๊ะ ยังไม่ใช่นะ! ลองดูตัวอักษรจีนเป็นคำใบ้สิ",
+        "เกือบแล้ว! ลองเดาความหมายจากประโยคตัวอย่างนะ",
+        "ยังไม่ถูกน้าา ใบ้อักษรตัวแรกให้เลย!",
+        "ยังไม่ถูกครับ พยายามเข้านะ หรือจะกดดูเฉลยก็ได้!"
+      ];
+      setFeedbackMsg(msgs[newHintLevel - 1] || msgs[3]);
+      setUserInput(''); // ล้างช่องกรอกให้พิมพ์ใหม่
+    }
+  };
+
+  const handleReveal = () => {
+    setGameState('revealed');
+    setFeedbackMsg('ไม่เป็นไรนะ! มาดูเฉลยและเรียนรู้ไปด้วยกันครับ ✌️');
+  };
+
+  const handleNext = () => {
+    if (currentIndex + 1 < wordList.length) {
+      setCurrentIndex((prev) => prev + 1);
+      setGameState('playing');
+      resetTurn();
+    } else {
+      setGameState('ended');
+    }
+  };
+
+  const handleEndGame = () => {
+    setGameState('ended');
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && gameState === 'playing') {
+      handleCheck();
+    }
+  };
+
+  // เรนเดอร์หน้าจอเริ่มต้น
+  if (gameState === 'start') {
+    return (
+      <div className="min-h-screen bg-red-50 flex flex-col items-center justify-center p-4 font-sans text-gray-800">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl overflow-hidden p-8 text-center">
+          <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Star className="text-red-500 w-10 h-10" />
+          </div>
+          <h1 className="text-3xl font-bold text-red-600 mb-2">เกมทายศัพท์ HSK1</h1>
+          <p className="text-gray-600 mb-8">มาทดสอบคำศัพท์ภาษาจีนระดับเริ่มต้นกันเถอะ อ่านพินอินแล้วพิมพ์คำแปลภาษาไทยให้ถูกต้องนะ!</p>
+          <button 
+            onClick={startGame}
+            className="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-xl text-lg transition-all transform hover:scale-105 active:scale-95 shadow-md"
+          >
+            เริ่มเกมเลย!
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // เรนเดอร์หน้าจอจบเกม
+  if (gameState === 'ended') {
+    return (
+      <div className="min-h-screen bg-red-50 flex flex-col items-center justify-center p-4 font-sans text-gray-800">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl overflow-hidden p-8 text-center">
+          <div className="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Trophy className="text-yellow-500 w-12 h-12" />
+          </div>
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">สรุปคะแนน</h1>
+          <p className="text-5xl font-black text-red-500 mb-6">{score} <span className="text-2xl text-gray-500 font-medium">/ {currentIndex + 1}</span></p>
+          <p className="text-gray-600 mb-8">
+            {score === wordList.length ? 'สุดยอด! คุณคือปรมาจารย์ HSK1 ตัวจริง!' : 
+             score >= wordList.length / 2 ? 'เก่งมากครับ! ฝึกอีกนิดก็จะเป๊ะแล้ว!' : 
+             'ไม่เป็นไรครับ ถือว่าได้ทบทวนคำศัพท์ วันหน้ามาลองใหม่นะ!'}
+          </p>
+          <button 
+            onClick={startGame}
+            className="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-xl text-lg transition-all"
+          >
+            เล่นอีกครั้ง
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // เรนเดอร์หน้าจอเล่นเกม
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center p-4 sm:p-8 font-sans text-gray-800">
+      
+      {/* Header Area */}
+      <div className="max-w-md w-full flex justify-between items-center mb-6">
+        <div className="flex items-center bg-white px-4 py-2 rounded-full shadow-sm border border-gray-100">
+          <Trophy className="text-yellow-500 w-5 h-5 mr-2" />
+          <span className="font-bold text-gray-700">คะแนน: <span className="text-red-500 text-lg">{score}</span></span>
+        </div>
+        <button 
+          onClick={handleEndGame}
+          className="text-gray-500 hover:text-red-500 text-sm font-medium px-4 py-2 bg-white rounded-full shadow-sm border border-gray-100 transition-colors"
+        >
+          จบเกม
+        </button>
+      </div>
+
+      {/* Main Card */}
+      <div className="max-w-md w-full bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden">
+        
+        {/* Progress Bar */}
+        <div className="w-full bg-gray-100 h-2">
+          <div 
+            className="bg-red-500 h-2 transition-all duration-500" 
+            style={{ width: `${((currentIndex + 1) / wordList.length) * 100}%` }}
+          ></div>
+        </div>
+
+        <div className="p-6 sm:p-8">
+          
+          <div className="text-center mb-6 text-sm text-gray-400 font-medium uppercase tracking-wider">
+            คำศัพท์ที่ {currentIndex + 1} / {wordList.length}
+          </div>
+
+          {/* Game Playing View */}
+          {gameState === 'playing' && (
+            <div className="space-y-6">
+              
+              {/* Hint Area */}
+              <div className="bg-blue-50 rounded-2xl p-6 border border-blue-100 relative">
+                <HelpCircle className="absolute -top-3 -right-3 text-blue-400 w-8 h-8 bg-white rounded-full" />
+                <div className="space-y-4">
+                  {/* พินอิน (Hint Level 0) */}
+                  <div>
+                    <p className="text-sm text-blue-500 font-bold mb-1">พินอิน (Pinyin)</p>
+                    <p className="text-4xl font-black text-red-500">{currentWord.pinyin}</p>
+                  </div>
+
+                  {/* ตัวอักษรจีน (Hint Level 1) */}
+                  {hintLevel >= 1 && (
+                    <div className="animate-fade-in pt-3 border-t border-blue-200">
+                      <p className="text-sm text-blue-500 font-bold mb-1">ตัวอักษรจีน</p>
+                      <p className="text-3xl font-medium text-gray-800">{currentWord.hanzi}</p>
+                    </div>
+                  )}
+
+                  {/* ประโยคตัวอย่าง (Hint Level 2) */}
+                  {hintLevel >= 2 && (
+                    <div className="animate-fade-in pt-3 border-t border-blue-200">
+                      <p className="text-sm text-blue-500 font-bold mb-1">ประโยคตัวอย่าง</p>
+                      <p className="text-lg font-medium text-gray-700">{currentWord.exHanzi}</p>
+                      <p className="text-sm text-gray-500 mt-1">{currentWord.exPinyin}</p>
+                    </div>
+                  )}
+
+                  {/* ใบ้อักษรแรก (Hint Level 3) */}
+                  {hintLevel >= 3 && (
+                    <div className="animate-fade-in pt-3 border-t border-blue-200">
+                      <p className="text-sm text-blue-500 font-bold mb-1">ใบ้อักษรตัวแรก</p>
+                      <p className="text-2xl font-bold text-gray-700">{currentWord.thai.charAt(0)}...</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Feedback Message */}
+              {feedbackMsg && (
+                <div className="flex items-center text-orange-600 bg-orange-50 p-3 rounded-lg text-sm font-medium animate-pulse">
+                  <AlertCircle className="w-4 h-4 mr-2 flex-shrink-0" />
+                  {feedbackMsg}
+                </div>
+              )}
+
+              {/* Input Area */}
+              <div className="space-y-4">
+                <input
+                  type="text"
+                  value={userInput}
+                  onChange={(e) => setUserInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="พิมพ์คำแปลภาษาไทย ที่นี่..."
+                  className="w-full px-5 py-4 bg-gray-50 border-2 border-gray-200 rounded-xl text-center text-xl focus:outline-none focus:border-red-400 focus:bg-white transition-colors"
+                  autoFocus
+                />
+                <div className="flex space-x-3">
+                  <button
+                    onClick={handleCheck}
+                    className="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-xl transition-colors shadow-sm"
+                  >
+                    ตอบ
+                  </button>
+                  <button
+                    onClick={handleReveal}
+                    className="px-4 bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 rounded-xl transition-colors flex items-center justify-center"
+                    title="ยอมแพ้ / ดูเฉลย"
+                  >
+                    <Flag className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Correct or Revealed View */}
+          {(gameState === 'correct' || gameState === 'revealed') && (
+            <div className="text-center space-y-6 animate-fade-in">
+              <div className="space-y-2">
+                <div className={`inline-flex items-center px-4 py-1 rounded-full text-sm font-bold mb-2 ${gameState === 'correct' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                  {gameState === 'correct' ? <><CheckCircle className="w-4 h-4 mr-2" /> ตอบถูกต้อง</> : 'เฉลยคำศัพท์'}
+                </div>
+                
+                <h2 className="text-7xl font-black text-gray-900 mb-2">{currentWord.hanzi}</h2>
+                <p className="text-2xl text-red-500 font-medium">{currentWord.pinyin}</p>
+                <p className="text-xl text-gray-600 font-bold">แปลว่า: {currentWord.thai}</p>
+              </div>
+
+              <div className="bg-gray-50 p-5 rounded-2xl text-left border border-gray-100">
+                <p className="text-xs text-gray-400 font-bold uppercase mb-2">ประโยคตัวอย่าง</p>
+                <p className="text-lg text-gray-800 mb-1">{currentWord.exHanzi}</p>
+                <p className="text-sm text-red-400 mb-1">{currentWord.exPinyin}</p>
+                <p className="text-sm text-gray-600">{currentWord.exThai}</p>
+              </div>
+
+              <button
+                onClick={handleNext}
+                className={`w-full font-bold py-4 rounded-xl text-lg transition-all flex items-center justify-center ${gameState === 'correct' ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-red-500 hover:bg-red-600 text-white'}`}
+              >
+                ข้อต่อไป <ArrowRight className="w-5 h-5 ml-2" />
+              </button>
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Add some basic custom styles for animations
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+  }
+`;
+document.head.appendChild(style);
